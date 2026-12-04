@@ -324,6 +324,14 @@ Use the box below to update the URL`, {
 /* queued entries wait on an unlimited promise until the user presses Start */
 const queue = new Map(); // label -> {controller, resolve, promise, file, button}
 
+/* the queue batch button works while two or more jobs are queued (#199) */
+const syncStartQueue = () => {
+  const b = document.getElementById('start-queue');
+  if (b) {
+    b.disabled = queue.size < 2;
+  }
+};
+
 /* queued entries start via the Download button and cancel via the Queue button */
 const setQueued = (div, queued) => {
   const download = div.querySelector('[data-id=download]');
@@ -367,6 +375,7 @@ const setQueued = (div, queued) => {
           self.removeOPFSFile?.(record.file);
         }
         queue.clear();
+        syncStartQueue();
         self.notify('Queue canceled');
       }
     }
@@ -592,13 +601,15 @@ document.getElementById('hrefs').onsubmit = async e => {
       record.promise.then(() => {
         if (queue.delete(div)) {
           setQueued(div, false);
+          syncStartQueue();
           run(div, record.file, record.button);
         }
       }, () => {});
 
       queue.set(div, record);
       setQueued(div, true);
-      self.notify('Press Start to begin. Press Esc twice to cancel all queued jobs.', 5000);
+      syncStartQueue();
+      self.notify('Press Start to begin, or Start Queue Download for all queued jobs. Press Esc twice to cancel all queued jobs.', 5000);
       document.body.dataset.mode = 'ready';
     }
     catch (e) {
@@ -633,6 +644,7 @@ document.getElementById('hrefs').onsubmit = async e => {
       record.controller.abort(Error('QUEUE_ABORT')); // rejects the unlimited promise
       queue.delete(div);
       setQueued(div, false);
+      syncStartQueue();
       // the download never started; remove the leftover pick (OPFS only)
       self.removeOPFSFile?.(record.file);
     }

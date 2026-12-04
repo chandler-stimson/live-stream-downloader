@@ -17,7 +17,7 @@
     Homepage: https://webextension.org/listing/hls-downloader.html
 */
 
-/* global error, helper, events */
+/* global error, helper, events, queue, setQueued, syncStartQueue, run */
 
 {
   const hrefs = document.getElementById('hrefs');
@@ -31,35 +31,31 @@
   document.getElementById('download-all').onclick = async () => {
     try {
       const divs = [...hrefs.querySelectorAll(':checked')].map(e => e.closest('label'));
-      const filenames = {};
+      const filenames = new Set();
 
       const dir = await window.showDirectoryPicker({
         mode: 'readwrite'
       });
 
-      // if there are duplicates, fix file-index
+      // the file names the directory already holds, so that nothing is overwritten
       for await (const file of dir.values()) {
         if (file.kind === 'file') {
-          filenames[file.name] = 0;
+          filenames.add(file.name);
         }
       }
+      // number each job after its name, one past the numbers the directory already
+      // uses, so a batch numbers strictly 1, 2, 3 ... and overwrites nothing (#199)
+      const counters = {};
       const validate = div => {
-        const name = helper.options(div).suggestedName;
+        const base = helper.options(div).suggestedName;
 
-        filenames[name] = name in filenames ? filenames[name] : -1;
-        filenames[name] += 1;
+        counters[base] = counters[base] || 0;
+        do {
+          counters[base] += 1;
+          div.meta.index = counters[base];
+        } while (filenames.has(helper.options(div).suggestedName));
 
-        div.meta.index = filenames[name];
-
-        const n = helper.options(div).suggestedName;
-        if (n in filenames) {
-          if (filenames[name]) {
-            validate(div);
-          }
-        }
-        else {
-          filenames[n] = 0;
-        }
+        filenames.add(helper.options(div).suggestedName);
       };
 
       for (const div of divs) {
@@ -94,6 +90,26 @@
     catch (e) {
       error(e);
     }
+  };
+  /* download every queued job one after another, in the order queued (#199); a job's
+     own error is reported and does not stop the next one */
+  document.getElementById('start-queue').onclick = async () => {
+    const button = document.getElementById('start-queue');
+
+    button.disabled = true;
+    document.body.dataset.mode = 'prepare';
+
+    while (queue.size) {
+      const [div, record] = queue.entries().next().value;
+
+      queue.delete(div);
+      setQueued(div, false);
+      syncStartQueue();
+
+      await run(div, record.file, record.button);
+    }
+
+    document.body.dataset.mode = 'ready';
   };
   document.getElementById('select-all').onclick = () => {
     for (const e of hrefs.querySelectorAll('input[type=checkbox]')) {

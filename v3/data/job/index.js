@@ -324,11 +324,25 @@ Use the box below to update the URL`, {
 /* queued entries wait on an unlimited promise until the user presses Start */
 const queue = new Map(); // label -> {controller, resolve, promise, file, button}
 
-/* the queue batch button works while two or more jobs are queued (#199) */
+/* prevent accidental closing while jobs are queued (#199); a running download
+   is already guarded by the beforeunload handler registered per run */
+const stopQueueClose = e => {
+  e.preventDefault();
+  e.returnValue = 'Queued downloads...';
+};
+
+/* the batch button enables with two or more queued jobs, and the window is
+   guarded against closing while any job is queued (#199) */
 const syncStartQueue = () => {
   const b = document.getElementById('start-queue');
   if (b) {
     b.disabled = queue.size < 2;
+  }
+  if (queue.size) {
+    addEventListener('beforeunload', stopQueueClose);
+  }
+  else {
+    removeEventListener('beforeunload', stopQueueClose);
   }
 };
 

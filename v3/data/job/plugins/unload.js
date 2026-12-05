@@ -17,7 +17,7 @@
     Homepage: https://webextension.org/listing/hls-downloader.html
 */
 
-/* global events */
+/* global events, queue */
 
 // prevent closing
 {
@@ -38,7 +38,8 @@ const done = (success, done) => {
 
   if (document.getElementById('autoclose').checked) {
     if (success) {
-      if (done) {
+      // queued jobs still wait on their Start; closing now would drop them (#199)
+      if (done && queue.size === 0) {
         const timeout = 5 * 1000;
         self.notify('Closing after 5 seconds...', timeout);
         setTimeout(() => window.close(), timeout);

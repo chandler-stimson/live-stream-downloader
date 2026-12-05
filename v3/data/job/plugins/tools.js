@@ -104,12 +104,18 @@
 
       queue.delete(div);
       setQueued(div, false);
-      syncStartQueue();
+      // no syncStartQueue() here: with >= 3 jobs left it would re-enable the
+      // button mid-run and a second click would run a concurrent batch
 
       await run(div, record.file, record.button);
     }
 
-    document.body.dataset.mode = 'ready';
+    syncStartQueue();
+    // keep the last job's done/error feedback; 'prepare' here only means
+    // the loop ran nothing (queue emptied before entry)
+    if (document.body.dataset.mode === 'prepare') {
+      document.body.dataset.mode = 'ready';
+    }
   };
   document.getElementById('select-all').onclick = () => {
     for (const e of hrefs.querySelectorAll('input[type=checkbox]')) {

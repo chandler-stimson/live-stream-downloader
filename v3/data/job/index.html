@@ -98,6 +98,14 @@ The search pattern is a RegExp. For instance, <\s, _> replaces all spaces in the
           <input type="checkbox" id="autoclose">
           <label for="online-resolve-name">Try to Resolve Filename from Server</label>
           <input type="checkbox" id="online-resolve-name">
+          <div class="contents" title="When enabled, batch files are numbered sequentially from 1 (mov_bbb - 1.mp4, mov_bbb - 2.mp4), even when the plain name (mov_bbb.mp4) is free.
+
+When disabled, a name used only once is kept as-is (mov_bbb.mp4); names that appear multiple times — in the selection or, for queued downloads, in the list — are numbered from 1 (mov_bbb - 1.mp4, mov_bbb - 2.mp4).
+
+Applies to Download Selected and queued downloads. Single downloads are not numbered.">
+            <label for="strict-batch-numbering">Strict Batch Numbering</label>
+            <input type="checkbox" id="strict-batch-numbering">
+          </div>
           <span class="sep"></span>
           <label for="default-format">Default Format</label>
           <select id="default-format">

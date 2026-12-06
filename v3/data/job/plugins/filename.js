@@ -19,10 +19,12 @@
 
 chrome.storage.local.get({
   'filename': '[meta.name]',
-  'online-resolve-name': true
+  'online-resolve-name': true,
+  'strict-batch-numbering': false
 }).then(prefs => {
   document.getElementById('filename').value = prefs.filename;
   document.getElementById('online-resolve-name').checked = prefs['online-resolve-name'];
+  document.getElementById('strict-batch-numbering').checked = prefs['strict-batch-numbering'];
 });
 
 const changed = target => {
@@ -41,4 +43,8 @@ const changed = target => {
 
 document.getElementById('online-resolve-name').onchange = e => chrome.storage.local.set({
   'online-resolve-name': e.target.checked
+});
+
+document.getElementById('strict-batch-numbering').onchange = e => chrome.storage.local.set({
+  'strict-batch-numbering': e.target.checked
 });

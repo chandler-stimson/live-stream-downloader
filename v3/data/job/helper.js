@@ -168,3 +168,31 @@ helper.options = ({meta}) => {
 
   return options;
 };
+
+/* the job's name without any numbering suffix, computed from a meta copy so
+   that scanning other entries never disturbs a numbering already assigned */
+helper.baseName = div => helper.options({meta: {...div.meta, index: undefined}}).suggestedName;
+
+/* assign the first free name for a job and record it in `taken` (a Set of names
+   already used in the target folder and/or this batch), then return it.
+   When `numbered` is true, numbering starts at 1 even when the plain name is
+   free (Strict Batch Numbering, or a name duplicated within the relevant
+   group); otherwise the plain name is kept when free and suffixes start at
+   - 1 only on collision. The numbering is stored as div.meta.index, which
+   helper.options() renders as the suffix; a plain name leaves it unset. */
+helper.freeName = (div, taken, numbered) => {
+  // a previous batch may have left a numbering behind; recompute from the
+  // unnumbered name so repeat runs in the same window behave the same way
+  delete div.meta.index;
+
+  for (let n = numbered ? 1 : 0; ; n += 1) {
+    if (n) {
+      div.meta.index = n;
+    }
+    const name = helper.options(div).suggestedName;
+    if (!name || !taken.has(name)) {
+      taken.add(name);
+      return name;
+    }
+  }
+};

@@ -180,6 +180,9 @@
 
         try {
           await run(div, record.file, record.button);
+          // the queue loop only advanced the global bar at the next job's
+          // start (index - 1); count this job now so it cannot lag a job behind
+          globalProgress.value = index;
         }
         catch (e) {
           // run() reports download errors itself; this guards the escapes

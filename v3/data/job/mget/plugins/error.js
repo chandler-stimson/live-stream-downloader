@@ -65,55 +65,77 @@ class EGet extends MyGet {
       return false;
     };
 
-    /* native fetch with custom timeout (if supported) */
-    const native = () => {
-      timeout.controller = new AbortController();
-
-      if ('AbortSignal' in self && 'any' in AbortSignal) {
-        const signal = params?.signal ?
-          AbortSignal.any([timeout.controller.signal, params.signal]) : timeout.controller.signal;
-
+    /* native fetch bound to an attempt-specific AbortController */
+    const native = controller => {
+      if (params?.signal && 'any' in AbortSignal) {
         return super.native(request, {
           ...params,
-          signal
+          signal: AbortSignal.any([controller.signal, params.signal])
         }, extra);
       }
-      return super.native(request, params, extra);
+      if (params?.signal) {
+        // no AbortSignal.any support; keep the caller's signal, drop the header timeout
+        return super.native(request, params, extra);
+      }
+      return super.native(request, {
+        ...params,
+        signal: controller.signal
+      }, extra);
+    };
+
+    /*
+      Open a connection with a header timeout. On success the controller is
+      handed over to pump() for the body timeout; on failure it is aborted so
+      the attempt cannot keep a socket or a cache entry alive.
+    */
+    const connect = async (ms = timeout.delay.initial) => {
+      const controller = new AbortController();
+      const id = setTimeout(() => controller.abort(Error('NO_INIT_TIMEOUT')), ms);
+
+      try {
+        const response = await native(controller);
+        timeout.controller = controller;
+        return response;
+      }
+      catch (e) {
+        controller.abort(e);
+        throw e;
+      }
+      finally {
+        clearTimeout(id);
+      }
     };
 
     let response;
     // try to fix broken pipe before header received
     for (;;) {
       try {
-        let id;
-        response = await Promise.race([
-          native(),
-          new Promise((resolve, reject) => {
-            id = setTimeout(() => {
-              // breaks the native response instead of rejecting
-              timeout.controller.abort(Error('NO_INIT_TIMEOUT'));
-            }, timeout.delay.initial);
-          })
-        ]);
-        clearTimeout(id);
+        response = await connect();
         if (!response.ok) {
           throw Error('STATUS_' + response.status);
         }
+        errors.set('_not_initialized_', 0);
         break;
       }
       catch (e) {
         // reconfigure the MGet if there are too many fails on starting point
-        {
-          const counter = errors.get('_not_initialized_');
-          // store the total number of failing for starting a new pipe
-          if (e.message === 'NO_INIT_TIMEOUT') {
-            errors.set('_not_initialized_', counter + 1);
+        if (e.message === 'NO_INIT_TIMEOUT') {
+          const counter = errors.get('_not_initialized_') + 1;
+          errors.set('_not_initialized_', counter);
+
+          // back off instead of hammering; Chromium holds one request per URL
+          // through the HTTP cache for around 20s before the cache lock expires
+          if (counter % 3 === 0) {
+            this.options['thread-initial-timeout'] = Math.min(
+              60000, this.options['thread-initial-timeout'] * 2
+            );
+            timeout.delay.initial = this.options['thread-initial-timeout'];
           }
-          if (counter === 20) {
-            this.options.threads = Math.min(2, this.options.threads);
-            this.options['thread-initial-timeout'] = Math.max(30000, this.options['thread-initial-timeout']);
-            console.info('[error plugin]', 'Lowering the thread count and increasing the error timeout', this.options);
+          if (counter === 6) {
+            this.options.threads = 1;
           }
+          console.info('[error plugin]', 'NO_INIT_TIMEOUT backoff',
+            timeout.delay.initial + 'ms', 'threads:', this.options.threads);
         }
 
         const counter = errors.get(request.url) ?? 0;
@@ -157,6 +179,7 @@ class EGet extends MyGet {
         }
 
         let reader;
+        let pumpTimer;
         let offset = 0;
         let controller;
         let active = true;
@@ -187,17 +210,20 @@ class EGet extends MyGet {
           await new Promise(resolve => setTimeout(resolve, delay));
 
           try {
-            if (offset) {
+            clearTimeout(pumpTimer);
+
+            const ranged = offset > 0;
+            if (ranged) {
               start += offset;
               offset = 0;
               request.headers.set('Range', 'bytes=' + start + '-' + (end || ''));
             }
 
-            response = await native();
+            response = await connect();
             if (!response.ok) {
               throw Error('STATUS_' + response.status);
             }
-            if (offset && response.status !== 206) {
+            if (ranged && response.status !== 206) {
               throw Error('BROKEN_PIPE_NOT_RANGABLE');
             }
 
@@ -239,9 +265,10 @@ class EGet extends MyGet {
             return;
           }
           // timeout
-          clearTimeout(timeout.controller.id);
-          timeout.controller.id = setTimeout(() => {
-            timeout.controller.abort(Error('TIMEOUT'));
+          clearTimeout(pumpTimer);
+          const current = timeout.controller;
+          pumpTimer = setTimeout(() => {
+            current.abort(Error('TIMEOUT'));
           }, timeout.delay.pump);
 
           // pump
@@ -294,13 +321,13 @@ class EGet extends MyGet {
             controller = c;
             controller.close = new Proxy(controller.close, {
               apply(target, self, args) {
-                clearTimeout(timeout.controller.id);
+                clearTimeout(pumpTimer);
                 return Reflect.apply(target, self, args);
               }
             });
             controller.error = new Proxy(controller.error, {
               apply(target, self, args) {
-                clearTimeout(timeout.controller.id);
+                clearTimeout(pumpTimer);
                 return Reflect.apply(target, self, args);
               }
             });
@@ -312,7 +339,7 @@ class EGet extends MyGet {
           cancel() {
             active = false;
             reader.cancel();
-            clearTimeout(timeout.controller.id);
+            clearTimeout(pumpTimer);
           }
         });
       }

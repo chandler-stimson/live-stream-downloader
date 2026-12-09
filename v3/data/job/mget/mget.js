@@ -187,7 +187,17 @@ class MGet {
   }
   /* returns the native fetch */
   async native(request, params, extra = {}) { // extra.save, extra.segment
-    const r = await fetch(request, params);
+    /*
+      Bypass the HTTP cache. Chromium allows only one in-flight request per URL
+      through its HTTP cache, so parallel Range requests queue behind each other
+      ("Stalled / Waiting for cache") until they hit the initial timeout.
+      Downloading gains nothing from the HTTP cache; init segments are cached
+      explicitly by the cache plugin through the Cache API.
+    */
+    const r = await fetch(request, {
+      ...params,
+      cache: 'no-store'
+    });
     return r;
   }
   /*

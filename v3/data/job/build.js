@@ -78,6 +78,7 @@ const addEntries = async entries => {
 
   const t = document.getElementById('entry');
   let naming = 0;
+  let namingQueue = Promise.resolve();
   let counter = 0;
   for (const entry of entries.values()) {
     const clone = document.importNode(t.content, true);
@@ -199,18 +200,30 @@ const addEntries = async entries => {
       if (naming < 20 && r.url.startsWith('http') && document.getElementById('online-resolve-name').checked) {
         naming += 1;
 
-        const controller = new AbortController();
-        const signal = controller.signal;
+        // optional name probes; never let them hold a connection or an HTTP
+        // cache entry that the actual download needs
+        namingQueue = namingQueue.then(async () => {
+          const controller = new AbortController();
+          const id = setTimeout(() => controller.abort(Error('NAME_RESOLVE_TIMEOUT')), 5000);
 
-        fetch(r.url, {
-          method: 'GET',
-          signal
-        }).then(r => {
-          if (r.ok) {
-            MyGet.guess(r, meta);
-            name();
+          try {
+            const probe = await fetch(r.url, {
+              method: 'GET',
+              signal: controller.signal,
+              cache: 'no-store'
+            });
+            if (probe.ok) {
+              MyGet.guess(probe, meta);
+              name();
+            }
+            // release the connection without reading the body
+            await probe.body?.cancel();
           }
-          controller.abort();
+          catch (e) {}
+          finally {
+            clearTimeout(id);
+            controller.abort();
+          }
         }).catch(() => {});
       }
     }

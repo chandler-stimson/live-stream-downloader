@@ -218,7 +218,8 @@ ${timingObjects.map(([id, a]) => {
 
   Object.assign(myGet.options, await chrome.storage.local.get({
     'threads': MyGet.OPTIONS.threads,
-    'thread-timeout': MyGet.OPTIONS['thread-timeout']
+    'thread-timeout': MyGet.OPTIONS['thread-timeout'],
+    'error-tolerance': MyGet.OPTIONS['error-tolerance']
   }));
 
   // instead of breaking, let the user retry

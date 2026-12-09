@@ -173,15 +173,18 @@
         // button mid-run and a second click would run a concurrent batch
 
         index = positions.get(div) || index + 1;
-        globalProgress.value = index - 1;
+        // in-flight job number, matching Download Selected (see stat.index
+        // above); index - 1 would leave value at 0 for the first job, which
+        // the CSS hides (#progress progress[value="0"])
+        globalProgress.value = index;
         // consumed by the progress timer and titles in index.js so that every
         // queued job is identifiable in the UI, not just a bare percentage (#199)
         self.queueStat = {index, total};
 
         try {
           await run(div, record.file, record.button);
-          // the queue loop only advanced the global bar at the next job's
-          // start (index - 1); count this job now so it cannot lag a job behind
+          // same value as at job start; keeps the count registered even if a
+          // later code path changes the start assignment
           globalProgress.value = index;
         }
         catch (e) {

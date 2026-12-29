@@ -188,7 +188,14 @@ body:not([data-mode=empty]) #intro {
 }
 
 .entry {
-  display: contents;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: var(--entry-columns);
+  grid-template-columns: subgrid;
+  grid-gap: 2px 10px;
+  align-items: center;
+  padding: 2px 0;
+  border-radius: 3px;
 }
 .entry.done span {
   color: #007e00;
@@ -199,25 +206,178 @@ body:not([data-mode=empty]) #intro {
   font-weight: bold;
 }
 #hrefs-container {
-  overflow: auto;
+  --entry-columns: min-content min-content min-content repeat(2, min-content) 1fr min-content 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   padding: 10px;
 }
 #hrefs {
   display: grid;
-  grid-template-columns: min-content min-content min-content repeat(2, min-content) 1fr repeat(4, min-content);
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-template-columns: var(--entry-columns);
   grid-gap: 2px 10px;
   align-items: center;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.25) transparent;
 }
-#hrefs * {
+#hrefs *,
+#hrefs-header * {
   overflow: hidden;
   white-space: nowrap;
   align-items: center;
   text-overflow: ellipsis;
 }
+#hrefs-header {
+  position: relative;
+  display: grid;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  grid-template-columns: var(--entry-columns);
+  margin-bottom: 8px;
+  padding: 2px 0;
+  border-radius: 3px;
+  background-color: #f2f2f2;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08);
+}
+#hrefs-header #columns-toggle {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  box-shadow: none;
+  text-shadow: none;
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  color: inherit;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+#hrefs-header #columns-toggle:hover,
+#hrefs-header #columns-toggle[aria-expanded="true"] {
+  background-color: rgba(0, 0, 0, 0.08);
+}
+#hrefs-header #columns-toggle:focus-visible {
+  outline: 2px solid var(--bg-progress);
+  outline-offset: -2px;
+}
+#hrefs-header button {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  height: auto;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  box-shadow: none;
+  text-shadow: none;
+  font: inherit;
+  font-weight: bold;
+  color: inherit;
+  cursor: pointer;
+}
+#hrefs-header button[data-sort="ext"],
+#hrefs-header button[data-sort="size"] {
+  justify-content: center;
+}
+#hrefs-header button:hover {
+  background-color: rgba(0, 0, 0, 0.08);
+}
+#hrefs-header button:focus-visible {
+  outline: 2px solid var(--bg-progress);
+  outline-offset: -2px;
+}
+#hrefs-header button[data-sort]::after {
+  content: '\2195';
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 2ch;
+  width: 2ch;
+  margin-left: 4px;
+  opacity: 0.35;
+}
+#hrefs-header button[data-sort][data-direction="ascending"]::after {
+  content: '\25B2';
+  opacity: 1;
+}
+#hrefs-header button[data-sort][data-direction="descending"]::after {
+  content: '\25BC';
+  opacity: 1;
+}
+#hrefs-container[data-hidden-columns~="name"] [data-sort="name"],
+#hrefs-container[data-hidden-columns~="name"] [data-id="name"],
+#hrefs-container[data-hidden-columns~="extracted"] [data-sort="extracted"],
+#hrefs-container[data-hidden-columns~="extracted"] [data-id="extracted-name"],
+#hrefs-container[data-hidden-columns~="ext"] [data-sort="ext"],
+#hrefs-container[data-hidden-columns~="ext"] [data-id="ext"],
+#hrefs-container[data-hidden-columns~="size"] [data-sort="size"],
+#hrefs-container[data-hidden-columns~="size"] [data-id="size"] {
+  display: none;
+}
+#columns-popover {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 10px;
+  border: solid 1px rgba(0, 0, 0, 0.25);
+  border-radius: 4px;
+  background-color: var(--bg-light);
+  color: #4d5156;
+  font: 13px Arial, "Helvetica Neue", Helvetica, sans-serif;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+#columns-popover fieldset {
+  display: grid;
+  grid-gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+#columns-popover legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-weight: bold;
+}
+#columns-popover label {
+  display: flex;
+  grid-gap: 6px;
+  align-items: center;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#columns-popover input {
+  margin: 0;
+}
 
-#hrefs .entry:nth-child(2n) [data-id="href"] {
-  background-color: var(--bg-light-dark);
+#hrefs .entry {
+  overflow: visible;
+  transition: background-color 0.12s;
+}
+#hrefs .entry:nth-child(even) {
+  background-color: rgba(0, 0, 0, 0.035);
+}
+#hrefs .entry:hover {
+  background-color: rgba(0, 0, 0, 0.06);
+}
+#hrefs .entry-actions {
+  display: flex;
+  align-items: center;
+  grid-gap: 2px;
+  min-width: 0;
+  overflow: visible;
 }
 #hrefs span[data-id=extracted-name] {
   font-style: italic;
@@ -238,9 +398,38 @@ body:not([data-mode=empty]) #intro {
   color: var(--fg-green);
   justify-self: center;
 }
-#hrefs input[type=submit]:not(:last-child),
-#hrefs input[type=button]:not(:last-child) {
-  margin-right: -8px;
+#hrefs .entry [data-id="rename"]:disabled {
+  display: none;
+}
+#hrefs input[type=submit],
+#hrefs input[type=button],
+#hrefs button {
+  box-sizing: border-box;
+  height: 28px;
+  padding: 5px;
+}
+#hrefs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+#hrefs button svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
+#hrefs [data-id="copy"] .icon-check,
+#hrefs [data-id="queue"] .icon-cancel {
+  display: none;
+}
+#hrefs [data-id="copy"].copied .icon-copy,
+#hrefs [data-id="queue"][data-action="cancel"] .icon-queue {
+  display: none;
+}
+#hrefs [data-id="copy"].copied .icon-check,
+#hrefs [data-id="queue"][data-action="cancel"] .icon-cancel {
+  display: block;
 }
 .entry[data-blocked="true"] span[data-id=name] {
   text-decoration: line-through;
@@ -371,7 +560,9 @@ body.forbidden #forbidden-container {
 body[data-mode="prepare"] #download-all,
 body[data-mode="download"] #download-all,
 body[data-mode="prepare"] #hrefs input[type="submit"],
-body[data-mode="download"] #hrefs input[type="submit"] {
+body[data-mode="download"] #hrefs input[type="submit"],
+body[data-mode="prepare"] #hrefs button[type="submit"],
+body[data-mode="download"] #hrefs button[type="submit"] {
   opacity: var(--disabled);
   pointer-events: none;
 }

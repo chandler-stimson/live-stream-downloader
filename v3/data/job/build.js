@@ -11,6 +11,8 @@ const response = ({url, responseHeaders = []}) => {
   };
 };
 
+let entryOrder = 0;
+
 const addEntries = async entries => {
   const prefs = await chrome.storage.local.get({
     'filename': '[meta.name]' // [meta.name], [title], [hostname], [q:query|method|default-value]
@@ -77,6 +79,7 @@ const addEntries = async entries => {
   }
 
   const t = document.getElementById('entry');
+  const hrefs = document.getElementById('hrefs');
   let naming = 0;
   let namingQueue = Promise.resolve();
   let counter = 0;
@@ -215,6 +218,7 @@ const addEntries = async entries => {
             if (probe.ok) {
               MyGet.guess(probe, meta);
               name();
+              hrefs.dispatchEvent(new Event('entriesupdate'));
             }
             // release the connection without reading the body
             await probe.body?.cancel();
@@ -229,37 +233,53 @@ const addEntries = async entries => {
     }
 
     // we might have recorded a segment of the player, hence the 'Content-Length' header is wrong
+    const size = clone.querySelector('[data-id=size]');
+    const setSize = value => {
+      const bytes = Number(value);
+      const known = value !== null && value !== undefined && String(value).trim() !== '' &&
+        Number.isFinite(bytes) && bytes >= 0;
+      size.textContent = known ? MyGet.size(bytes) : '-';
+      div.dataset.size = known ? String(bytes) : '';
+    };
     if (r.headers.has('Content-Range')) {
-      clone.querySelector('[data-id=size]').textContent = MyGet.size(
-        r.headers.get('Content-Range')?.split('/')[1]
-      );
+      setSize(r.headers.get('Content-Range')?.split('/')[1]);
     }
     else if (r.headers.has('Content-Length')) {
-      clone.querySelector('[data-id=size]').textContent = MyGet.size(r.headers.get('Content-Length'));
+      setSize(r.headers.get('Content-Length'));
     }
     else {
-      clone.querySelector('[data-id=size]').textContent = '-';
+      setSize(null);
     }
     clone.querySelector('[data-id=href]').textContent = clone.querySelector('[data-id=href]').title =
       entry.blocked?.value ? entry.blocked.reason : (entry.url || 'N/A');
 
-    clone.querySelector('input[data-id=copy]').onclick = e => navigator.clipboard.writeText(entry.url).then(() => {
-      e.target.value = 'Done';
-      setTimeout(() => e.target.value = 'Copy', 750);
+    const copy = clone.querySelector('[data-id=copy]');
+    const copyTitle = copy.title;
+    copy.onclick = () => navigator.clipboard.writeText(entry.url).then(() => {
+      copy.classList.add('copied');
+      copy.title = 'Copied';
+      copy.setAttribute('aria-label', 'Copied');
+      setTimeout(() => {
+        copy.classList.remove('copied');
+        copy.title = copyTitle;
+        copy.setAttribute('aria-label', 'Copy');
+      }, 750);
     }).catch(e => alert(e.message));
 
     div.entry = entry;
     div.meta = meta;
     div.dataset.blocked = entry.blocked?.value || false;
+    div.dataset.sortOrder = entryOrder++;
 
     if (entry.blocked?.value) {
-      clone.querySelector('input[data-id="copy"]').disabled = true;
-      for (const input of clone.querySelectorAll('input[type=submit]')) {
+      clone.querySelector('[data-id="copy"]').disabled = true;
+      for (const input of clone.querySelectorAll('input[type=submit], button[type=submit]')) {
         input.disabled = true;
       }
     }
 
-    document.getElementById('hrefs').appendChild(div);
+    hrefs.appendChild(div);
+    hrefs.dispatchEvent(new Event('entriesupdate'));
     const c = document.getElementById('hrefs-container');
     c.scrollTop = c.scrollHeight;
 

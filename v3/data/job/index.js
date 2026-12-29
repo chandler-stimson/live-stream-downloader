@@ -340,15 +340,15 @@ Use the box below to update the URL`, {
     if (myGet.meta.name && myGet.meta.ext && file.move) {
       const name = myGet.meta.name + '.' + myGet.meta.ext;
       if (name !== file.name) {
-        const input = document.querySelector('[data-active=true] input[data-id=rename]');
-        if (input) {
-          input.disabled = false;
-          input.onclick = e => {
+        const button = document.querySelector('[data-active=true] [data-id=rename]');
+        if (button) {
+          button.disabled = false;
+          button.onclick = e => {
             if (confirm(`Rename media from "${file.name}" to "${name}"?
 
 -> This will overwrite an existing file with the same name.`)) {
               file.move(name).catch(e => self.notify(e.message));
-              e.target.disabled = true;
+              e.currentTarget.disabled = true;
             }
           };
         }
@@ -398,17 +398,21 @@ const setQueued = (div, queued) => {
   if (queued) {
     // keep the current labels so that they can be restored (they may be localized)
     download.dataset.label = download.value;
-    q.dataset.label = q.value;
+    q.dataset.label = q.title;
+    q.dataset.ariaLabel = q.getAttribute('aria-label') || 'Queue';
     download.value = 'Start';
     download.dataset.action = 'start';
-    q.value = 'Cancel Queue';
     q.dataset.action = 'cancel';
+    q.title = 'Cancel Queue';
+    q.setAttribute('aria-label', 'Cancel Queue');
   }
   else {
     download.value = download.dataset.label || download.value;
-    q.value = q.dataset.label || q.value;
+    q.title = q.dataset.label || q.title;
+    q.setAttribute('aria-label', q.dataset.ariaLabel || 'Queue');
     delete download.dataset.label;
     delete q.dataset.label;
+    delete q.dataset.ariaLabel;
     download.dataset.action = 'download';
     q.dataset.action = 'queue';
   }

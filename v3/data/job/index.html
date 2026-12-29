@@ -23,10 +23,37 @@
       <span data-id="ext">Extension</span>
       <span data-id="size">Size</span>
       <span data-id="href">Link</span>
-      <input type="button" data-id="rename" value="Rename" disabled title="Rename the downloaded file to the name resolved from the server. This will overwrite an existing file with the same name">
-      <input type="button" data-id="copy" value="Copy" title="Copy the media link to the clipboard">
-      <input type="submit" data-id="queue" data-action="queue" value="Queue" title="Queue this job: pick a location now, then Start or Cancel Queue later. Double ESC cancels all queued items">
-      <input type="submit" data-id="download" data-action="download" value="Download" title="Download this job now: pick a location and start immediately">
+      <span class="entry-actions">
+        <button type="button" data-id="rename" aria-label="Rename" disabled title="Rename the downloaded file to the name resolved from the server. This will overwrite an existing file with the same name">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+            <path d="M7 12h8"></path>
+            <path d="M17 9v6"></path>
+          </svg>
+        </button>
+        <button type="button" data-id="copy" aria-label="Copy" title="Copy the media link to the clipboard">
+          <svg class="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <svg class="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="m20 6-11 11-5-5"></path>
+          </svg>
+        </button>
+        <button type="submit" data-id="queue" data-action="queue" aria-label="Queue" title="Queue this job: pick a location now, then Start or Cancel Queue later. Double ESC cancels all queued items">
+          <svg class="icon-queue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"></path>
+            <path d="m3 12 9 4.5 9-4.5"></path>
+            <path d="m3 16.5 9 4.5 9-4.5"></path>
+          </svg>
+          <svg class="icon-cancel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M18 6 6 18"></path>
+            <path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+        <input type="submit" data-id="download" data-action="download" value="Download" title="Download this job now: pick a location and start immediately">
+      </span>
+      <span data-id="spacer"></span>
     </label>
   </template>
   <div id="intro">
@@ -52,7 +79,27 @@
     </form>
   </dialog>
   <div id="hrefs-container">
+    <div id="hrefs-header">
+      <span></span>
+      <button type="button" data-sort="name" title="Sort by name">Name</button>
+      <button type="button" data-sort="extracted" title="Sort by original name">Original</button>
+      <button type="button" data-sort="ext" title="Sort by extension">Ext</button>
+      <button type="button" data-sort="size" title="Sort by size">Size</button>
+      <button type="button" data-sort="href" title="Sort by link">Link</button>
+      <span></span>
+      <span></span>
+      <button type="button" id="columns-toggle" popovertarget="columns-popover" aria-label="Show or hide columns" aria-expanded="false" title="Show or hide columns">&#8942;</button>
+    </div>
     <form id="hrefs"></form>
+  </div>
+  <div id="columns-popover" popover>
+    <fieldset>
+      <legend>Columns</legend>
+      <label><input type="checkbox" data-column="name" checked> Name</label>
+      <label><input type="checkbox" data-column="extracted" checked> Original</label>
+      <label><input type="checkbox" data-column="ext" checked> Ext</label>
+      <label><input type="checkbox" data-column="size" checked> Size</label>
+    </fieldset>
   </div>
   <div id="tools">
     <button id="select-none" accesskey="n" title="Alt + N or Control + Option + N">Select <u>N</u>one</button>
@@ -167,6 +214,8 @@ Applies to Download Selected and queued downloads. Single downloads are not numb
   <script type="text/javascript" src="plugins/footer.js"></script>
   <script type="text/javascript" src="plugins/filename.js"></script>
   <script type="text/javascript" src="plugins/tools.js"></script>
+  <script type="text/javascript" src="plugins/sort.js"></script>
+  <script type="text/javascript" src="plugins/columns.js"></script>
   <script type="text/javascript" src="plugins/batch.js"></script>
   <script type="text/javascript" src="plugins/links.js"></script>
   <script type="text/javascript" src="plugins/format.js"></script>
